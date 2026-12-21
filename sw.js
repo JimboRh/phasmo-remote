@@ -1,6 +1,6 @@
 // Phasmo Remote — service worker : garde la coquille de l'appli en cache.
 // La télécommande StreamElements elle-même est toujours chargée en direct.
-var CACHE = 'phasmo-remote-v1';
+var CACHE = 'phasmo-remote-v2';
 var SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', function (e) {
