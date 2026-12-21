@@ -84,15 +84,16 @@
 <div id="menu" hidden>
   <button id="mReload">⟳ Recharger</button>
   <button id="mFull">⛶ Plein écran</button>
+  <button id="mDirect">⇱ Mode direct</button>
   <button id="mOpen">↗ Ouvrir dans le navigateur</button>
   <button id="mChange">✎ Changer l'adresse</button>
 </div>
 
 <div id="help" hidden>
   <h2>La télécommande ne répond pas ?</h2>
-  <p>Vérifie que l'adresse est bien celle de l'overlay <b>télécommande</b>. Si l'écran reste noir, StreamElements refuse peut-être l'affichage dans l'appli : utilise alors « Ouvrir dans le navigateur ».</p>
+  <p>StreamElements refuse sans doute d'être affiché dans l'appli. Le <b>mode direct</b> ouvre la télécommande telle quelle, dans la fenêtre de l'appli. L'appli s'en souviendra et l'ouvrira directement les prochaines fois.</p>
   <div class="row">
-    <button id="hOpen">Ouvrir dans le navigateur</button>
+    <button class="primary" id="hDirect">Passer en mode direct</button>
     <button id="hChange">Changer l'adresse</button>
     <button id="hClose">Fermer</button>
   </div>
@@ -102,6 +103,7 @@
 (function () {
   'use strict';
   var KEY = 'phasmoRemoteUrl';
+  var MODE = 'phasmoRemoteMode'; // 'frame' (défaut) ou 'direct'
   var $ = function (id) { return document.getElementById(id); };
   var frame = $('frame');
   var connected = false;
@@ -109,6 +111,9 @@
 
   function getUrl() { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
   function setUrl(u) { try { localStorage.setItem(KEY, u); } catch (e) {} }
+  function getMode() { try { return localStorage.getItem(MODE) || 'frame'; } catch (e) { return 'frame'; } }
+  function setMode(m) { try { localStorage.setItem(MODE, m); } catch (e) {} }
+  function goDirect() { var u = getUrl(); if (!u) return showSetup(); setMode('direct'); window.location.href = u; }
   function valid(u) { return /^https:\/\/(www\.)?streamelements\.com\/overlay\/[A-Za-z0-9]+\/[A-Za-z0-9._-]+/.test(u.trim()); }
 
   function showSetup() {
@@ -125,7 +130,7 @@
     connected = false;
     frame.src = u;
     clearTimeout(helpTimer);
-    helpTimer = setTimeout(function () { if (!connected) $('help').hidden = false; }, 12000);
+    helpTimer = setTimeout(function () { if (!connected) $('help').hidden = false; }, 8000);
   }
 
   $('setupForm').addEventListener('submit', function (e) {
@@ -202,15 +207,21 @@
   $('mFull').addEventListener('click', function () { $('menu').hidden = true; goFullscreen(); });
   function openOutside() { var u = getUrl(); if (u) window.open(u, '_blank'); }
   $('mOpen').addEventListener('click', function () { $('menu').hidden = true; openOutside(); });
-  $('mChange').addEventListener('click', showSetup);
+  $('mChange').addEventListener('click', function () { setMode('frame'); showSetup(); });
+  $('mDirect').addEventListener('click', goDirect);
+  $('hDirect').addEventListener('click', goDirect);
   $('hOpen').addEventListener('click', openOutside);
-  $('hChange').addEventListener('click', showSetup);
+  $('hChange').addEventListener('click', function () { setMode('frame'); showSetup(); });
   $('hClose').addEventListener('click', function () { $('help').hidden = true; });
 
   /* ---- Mode hors ligne (coquille de l'appli) ---- */
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 
-  if (getUrl()) showRemote(); else showSetup();
+  // ?setup dans l'adresse = revenir à l'écran de configuration (si le mode direct pose problème)
+  if (/[?&]setup/.test(location.search)) { setMode('frame'); showSetup(); }
+  else if (getUrl() && getMode() === 'direct') { goFullscreen(); window.location.replace(getUrl()); }
+  else if (getUrl()) showRemote();
+  else showSetup();
 })();
 </script>
 </body>
